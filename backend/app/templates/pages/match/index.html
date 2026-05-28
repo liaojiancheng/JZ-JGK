@@ -1,0 +1,33 @@
+<!-- 智能匹配 -->
+<div class="card">
+  <div class="card-header"><h3>🔗 智能匹配引擎</h3>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="runMatch()">🚀 执行匹配</button>
+      <button class="btn" onclick="resetMatch()">↺ 重置</button>
+    </div>
+  </div>
+  <div id="matchStats" style="margin-bottom:12px;font-size:13px;color:#909399"></div>
+  <table class="data-table">
+    <thead><tr><th>原始名称</th><th>平台</th><th>匹配结果</th><th>得分</th><th>方法</th><th>状态</th></tr></thead>
+    <tbody id="matchTbody"></tbody>
+  </table>
+</div>
+<script>
+async function pageInit() { loadMatchData(); }
+async function loadMatchData() {
+  const items = await App.api('/api/match/raw-items');
+  const matched = items.filter(i=>i.match_status==='matched');
+  document.getElementById('matchStats').innerHTML = `共 ${items.length} 条，已匹配 <strong>${matched.length}</strong> 条，待匹配 <strong>${items.length-matched.length}</strong> 条`;
+  document.getElementById('matchTbody').innerHTML = items.map(i => `
+    <tr>
+      <td>${i.raw_name}</td><td>${i.platform}</td>
+      <td>${i.match_status==='matched'?i.matched_to:'<span class="tag tag-warning">待匹配</span>'}</td>
+      <td>${i.match_score ? (i.match_score*100).toFixed(0)+'%' : '-'}</td>
+      <td style="font-size:11px">${i.match_method||'-'}</td>
+      <td>${i.match_status==='matched'?'<span class="tag tag-success">已匹配</span>':'<span class="tag tag-primary">待处理</span>'}</td>
+    </tr>
+  `).join('');
+}
+async function runMatch() { await App.api('/api/match/run',{method:'POST'}); loadMatchData(); }
+async function resetMatch() { await App.api('/api/match/reset',{method:'POST'}); loadMatchData(); }
+</script>

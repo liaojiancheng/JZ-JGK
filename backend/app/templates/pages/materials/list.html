@@ -1,0 +1,112 @@
+<!-- 物资列表 -->
+<div class="card">
+  <div class="card-header">
+    <h3>📋 物资列表</h3>
+    <button class="btn btn-primary" onclick="openDetail()">+ 新增物资</button>
+  </div>
+  <div class="search-form">
+    <div class="field"><label>品名</label><input id="sName" placeholder="输入品名"></div>
+    <div class="field"><label>CAS号</label><input id="sCas" placeholder="输入CAS号"></div>
+    <div class="field"><label>危险类别</label>
+      <select id="sHazard"><option value="">全部</option><option>腐蚀品</option><option>易燃液体</option><option>氧化剂</option><option>剧毒品</option><option>办公耗材</option><option>劳保用品</option></select>
+    </div>
+    <button class="btn btn-primary" onclick="searchMaterials()">🔍 搜索</button>
+    <button class="btn" onclick="resetSearch()">重置</button>
+  </div>
+</div>
+
+<div class="card">
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead><tr>
+        <th>ID</th><th>品名</th><th>CAS号</th><th>规格</th><th>危险类别</th>
+        <th>内部均价</th><th>外部均价</th><th>核价状态</th><th>操作</th>
+      </tr></thead>
+      <tbody id="matTableBody"></tbody>
+    </table>
+  </div>
+  <div class="pagination" id="matPagination"></div>
+</div>
+
+<script>
+let allMaterials = [];
+const PAGE_SIZE = 10;
+let currentPage = 1;
+
+async function pageInit() {
+  allMaterials = await App.api('/api/materials');
+  renderMaterials();
+}
+
+function renderMaterials(filtered) {
+  const data = filtered || allMaterials;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const page = data.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('matTableBody').innerHTML = page.map(m => {
+    const diff = m.external_avg && m.internal_avg ? ((m.external_avg - m.internal_avg)/m.internal_avg*100) : 0;
+    let statusTag = '';
+    if (m.price_status === 'ok') statusTag = '<span class="tag tag-success">合理</span>';
+    else if (m.price_status === 'alert') statusTag = '<span class="tag tag-danger">异常</span>';
+    else if (m.price_status === 'high') statusTag = '<span class="tag tag-warning">偏高</span>';
+    else if (m.price_status === 'low') statusTag = '<span class="tag tag-primary">偏低</span>';
+    return `<tr>
+      <td>${m.id}</td>
+      <td><strong>${m.name}</strong></td>
+      <td style="font-family:monospace;font-size:12px">${m.cas_no || '-'}</td>
+      <td>${m.specification}</td>
+      <td>${m.hazard_class}</td>
+      <td>¥${m.internal_avg || '-'}</td>
+      <td>¥${m.external_avg || '-'}</td>
+      <td>${statusTag}</td>
+      <td>
+        <button class="btn btn-sm" onclick="viewDetail(${m.id})">详情</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // 分页
+  const totalPages = Math.ceil(data.length / PAGE_SIZE);
+  let pagHTML = `<button class="page-btn" onclick="currentPage=1;renderMaterials()" ${currentPage===1?'disabled':''}>首页</button>`;
+  for (let i = Math.max(1, currentPage-2); i <= Math.min(totalPages, currentPage+2); i++) {
+    pagHTML += `<button class="page-btn ${i===currentPage?'active':''}" onclick="currentPage=${i};renderMaterials()">${i}</button>`;
+  }
+  pagHTML += `<button class="page-btn" onclick="currentPage=${totalPages};renderMaterials()" ${currentPage===totalPages?'disabled':''}>末页</button>`;
+  pagHTML += `<span class="page-info">共 ${data.length} 条</span>`;
+  document.getElementById('matPagination').innerHTML = pagHTML;
+}
+
+function searchMaterials() {
+  const name = document.getElementById('sName').value.toLowerCase();
+  const cas = document.getElementById('sCas').value;
+  const hazard = document.getElementById('sHazard').value;
+  const filtered = allMaterials.filter(m =>
+    (!name || m.name.toLowerCase().includes(name)) &&
+    (!cas || (m.cas_no||'').includes(cas)) &&
+    (!hazard || m.hazard_class.includes(hazard))
+  );
+  currentPage = 1;
+  renderMaterials(filtered);
+}
+
+function resetSearch() {
+  document.getElementById('sName').value = '';
+  document.getElementById('sCas').value = '';
+  document.getElementById('sHazard').value = '';
+  currentPage = 1;
+  renderMaterials(allMaterials);
+}
+
+function viewDetail(id) {
+  App.openTab({id:'material-detail-'+id, title:'物资详情 #'+id, url:'/page/materials/'+id, icon:'📋'});
+}
+
+function openDetail() {
+  App.showModal('新增物资', `
+    <div class="form-item"><label>品名</label><input id="newName"></div>
+    <div class="form-item"><label>CAS号</label><input id="newCas"></div>
+    <div class="form-item"><label>规格</label><input id="newSpec"></div>
+    <div class="form-item"><label>危险类别</label><input id="newHazard"></div>
+  `);
+}
+</script>

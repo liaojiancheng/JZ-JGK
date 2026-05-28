@@ -1,0 +1,56 @@
+<!-- 首页仪表盘 -->
+<div class="stat-grid" id="statCards"></div>
+<div class="two-col" style="margin-top:16px">
+  <div class="card">
+    <div class="card-header"><h3>📊 物资品类分布</h3></div>
+    <div style="height:280px"><canvas id="chartCategory"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>🚨 最近预警</h3></div>
+    <div id="recentAlerts">加载中...</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+async function pageInit() {
+  const [mats, alerts] = await Promise.all([
+    App.api('/api/materials'),
+    App.api('/api/alerts/summary')
+  ]);
+
+  // 统计卡片
+  const hazardCounts = {};
+  mats.forEach(m => {
+    const h = m.hazard_class.split('/')[0];
+    hazardCounts[h] = (hazardCounts[h] || 0) + 1;
+  });
+  document.getElementById('statCards').innerHTML = `
+    <div class="stat-card"><div class="icon-box blue">📦</div><div><div class="num">${mats.length}</div><div class="label">物资总数</div></div></div>
+    <div class="stat-card"><div class="icon-box green">💰</div><div><div class="num">${mats.filter(m=>m.price_status==='ok').length}</div><div class="label">价格合理</div></div></div>
+    <div class="stat-card"><div class="icon-box orange">⚠</div><div><div class="num">${alerts.total}</div><div class="label">预警总数</div></div></div>
+    <div class="stat-card"><div class="icon-box red">🔴</div><div><div class="num">${alerts.high}</div><div class="label">高风险预警</div></div></div>
+  `;
+
+  // 品类分布图
+  const ctx = document.getElementById('chartCategory').getContext('2d');
+  const labels = Object.keys(hazardCounts);
+  const colors = ['#1890ff','#52c41a','#fa8c16','#f5222d','#722ed1','#13c2c2','#eb2f96','#faad14','#2f54eb'];
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: Object.values(hazardCounts), backgroundColor: colors.slice(0, labels.length) }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  });
+
+  // 最近预警
+  document.getElementById('recentAlerts').innerHTML = alerts.alerts.slice(0, 6).map(a => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px">
+      <span>
+        <span class="tag ${a.severity==='high'?'tag-danger':a.severity==='medium'?'tag-warning':'tag-primary'}">${a.severity==='high'?'高':a.severity==='medium'?'中':'低'}</span>
+        ${a.material_name} · ${a.rule}
+      </span>
+      <span style="color:#909399;font-size:12px">${a.detail.substring(0,40)}...</span>
+    </div>
+  `).join('') || '<div style="text-align:center;color:#909399;padding:40px">暂无预警</div>';
+}
+</script>

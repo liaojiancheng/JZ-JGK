@@ -1,0 +1,33 @@
+<!-- 原料价格指数 -->
+<div class="card">
+  <div class="card-header"><h3>📈 原料价格指数</h3><button class="btn btn-primary" onclick="addRaw()">+ 新增</button></div>
+  <table class="data-table">
+    <thead><tr><th>名称</th><th>单位</th><th>基准价</th><th>当前价</th><th>涨幅</th><th>趋势</th><th>操作</th></tr></thead>
+    <tbody id="rawTbody"></tbody>
+  </table>
+</div>
+<script>
+async function pageInit() {
+  const data = await App.api('/api/admin/raw-materials');
+  document.getElementById('rawTbody').innerHTML = data.map(r => {
+    const chg = ((r.current_price-r.base_price)/r.base_price*100).toFixed(1);
+    return `<tr>
+      <td><strong>${r.name}</strong></td><td>${r.unit}</td>
+      <td>${r.base_price}</td><td>${r.current_price}</td>
+      <td style="color:${chg>0?'#f5222d':'#52c41a'}">${chg>0?'+':''}${chg}%</td>
+      <td>${r.trend==='up'?'📈':r.trend==='down'?'📉':'➡'}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delRaw(${r.id})">删除</button></td>
+    </tr>`;
+  }).join('');
+}
+async function addRaw() {
+  App.showModal('新增原料', `
+    <div class="form-item"><label>名称</label><input id="rawName"></div>
+    <div class="form-item"><label>单位</label><input id="rawUnit"></div>
+    <div class="form-item"><label>基准价</label><input id="rawBase" type="number"></div>
+    <div class="form-item"><label>当前价</label><input id="rawCurrent" type="number"></div>
+    <div class="form-item"><label>趋势</label><select id="rawTrend"><option value="stable">稳定</option><option value="up">上涨</option><option value="down">下跌</option></select></div>
+  `);
+}
+async function delRaw(id) { if(confirm('确定删除？')){ await App.api('/api/admin/raw-materials/'+id,{method:'DELETE'}); pageInit(); } }
+</script>

@@ -1,0 +1,25 @@
+<!-- 数据导入 -->
+<div class="card">
+  <div class="card-header"><h3>📥 数据导入</h3></div>
+  <div style="text-align:center;padding:40px;border:2px dashed #d9d9d9;border-radius:8px;margin-bottom:16px">
+    <div style="font-size:40px;margin-bottom:8px">📁</div>
+    <div>拖拽CSV文件到此处，或 <label style="color:#1890ff;cursor:pointer">点击上传<input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFile(event)"></label></div>
+    <div style="font-size:12px;color:#909399;margin-top:8px">支持列名：name/品名, price/价格, platform/平台</div>
+  </div>
+  <div id="importResult" style="display:none"></div>
+</div>
+<script>
+async function handleFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const form = new FormData(); form.append('file', file);
+  const data = await App.api('/api/import/csv', {method:'POST', body:form});
+  document.getElementById('importResult').style.display = '';
+  document.getElementById('importResult').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="icon-box green">✅</div><div><div class="num">${data.imported}</div><div class="label">导入成功</div></div></div>
+      <div class="stat-card"><div class="icon-box blue">🔗</div><div><div class="num">${data.matched}</div><div class="label">匹配成功</div></div></div>
+      <div class="stat-card"><div class="icon-box orange">❓</div><div><div class="num">${data.unmatched}</div><div class="label">未匹配</div></div></div>
+      <div class="stat-card"><div class="icon-box red">🚨</div><div><div class="num">${data.new_alerts}</div><div class="label">新触发预警</div></div></div>
+    </div>`;
+}
+</script>

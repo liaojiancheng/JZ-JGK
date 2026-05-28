@@ -1,0 +1,41 @@
+<!-- 核价模型 -->
+<div class="card">
+  <div class="card-header"><h3>💰 核价模型</h3></div>
+  <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead><tr><th>物资</th><th>原料配方</th><th>加工费</th><th>合理价</th><th>合理区间</th><th>外部均价</th><th>状态</th></tr></thead>
+      <tbody id="costTbody"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+async function pageInit() {
+  const mats = await App.api('/api/materials');
+  const withCost = mats.filter(m => m.reasonable_price);
+  document.getElementById('costTbody').innerHTML = withCost.map(m => {
+    let statusTag = m.price_status==='ok'?'<span class="tag tag-success">合理</span>':
+      m.price_status==='alert'?'<span class="tag tag-danger">异常</span>':
+      m.price_status==='high'?'<span class="tag tag-warning">偏高</span>':'<span class="tag tag-primary">偏低</span>';
+    return `<tr>
+      <td><strong>${m.name}</strong><br><span style="font-size:12px;color:#909399">${m.specification}</span></td>
+      <td><button class="btn btn-sm" onclick="viewCost(${m.id})">查看配方</button></td>
+      <td>-</td>
+      <td>¥${m.reasonable_price}</td>
+      <td>¥${m.reasonable_low} ~ ¥${m.reasonable_high}</td>
+      <td>¥${m.external_avg}</td>
+      <td>${statusTag}</td>
+    </tr>`;
+  }).join('');
+}
+async function viewCost(id) {
+  const d = await App.api('/api/price-index/'+id);
+  if (d.error) return;
+  App.showModal(d.material_name+' 成本拆解', `
+    <div style="line-height:2.2;font-size:14px">
+      <div style="color:#909399;margin-bottom:12px">${d.formula_desc}</div>
+      ${d.raw_materials.map(r => `<div><span style="color:#909399">${r.name}</span> ${r.current_price}${r.unit} × ${r.coefficient} = <strong>¥${r.contribution}</strong></div>`).join('')}
+      <div style="margin-top:12px;padding-top:12px;border-top:2px solid #e0e0e0;font-size:18px;font-weight:700;color:#1890ff">合理成本: ¥${d.reasonable_price}</div>
+    </div>
+  `);
+}
+</script>

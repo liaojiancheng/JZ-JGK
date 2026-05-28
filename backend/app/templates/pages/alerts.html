@@ -1,0 +1,32 @@
+<!-- 预警中心 -->
+<div class="stat-grid" id="alertStats"></div>
+<div class="card">
+  <div class="card-header"><h3>🚨 预警列表</h3>
+    <button class="btn" onclick="pageInit()">🔄 刷新</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>#</th><th>严重度</th><th>物资</th><th>规则</th><th>详情</th><th>处置建议</th></tr></thead>
+    <tbody id="alertTbody"></tbody>
+  </table>
+</div>
+<script>
+async function pageInit() {
+  const data = await App.api('/api/alerts/summary');
+  document.getElementById('alertStats').innerHTML = `
+    <div class="stat-card"><div class="icon-box blue">📋</div><div><div class="num">${data.total}</div><div class="label">预警总数</div></div></div>
+    <div class="stat-card"><div class="icon-box red">🔴</div><div><div class="num">${data.high}</div><div class="label">高风险</div></div></div>
+    <div class="stat-card"><div class="icon-box orange">🟠</div><div><div class="num">${data.medium}</div><div class="label">中风险</div></div></div>
+    ${data.by_rule.map(r => `<div class="stat-card"><div class="icon-box blue">📌</div><div><div class="num">${r.count}</div><div class="label">${r.rule}</div></div></div>`).join('')}
+  `;
+  document.getElementById('alertTbody').innerHTML = data.alerts.map((a,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><span class="tag ${a.severity==='high'?'tag-danger':a.severity==='medium'?'tag-warning':'tag-primary'}">${a.severity==='high'?'高风险':a.severity==='medium'?'注意':'提示'}</span></td>
+      <td><strong>${a.material_name}</strong></td>
+      <td>${a.rule}</td>
+      <td style="font-size:12px;max-width:300px">${a.detail}</td>
+      <td style="font-size:12px;color:#1890ff">${a.suggestion}</td>
+    </tr>
+  `).join('');
+}
+</script>

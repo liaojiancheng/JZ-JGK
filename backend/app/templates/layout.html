@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能采购价格管控平台</title>
+<link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+<div class="admin-body">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="icon">📦</span><span class="text">采购管控平台</span></div>
+    <nav class="sidebar-menu">
+      <div class="menu-group-title">导航菜单</div>
+      <div class="menu-item active" data-page="dashboard" onclick="App.openTab({id:'dashboard',title:'首页',url:'/page/dashboard',icon:'📊'})">
+        <span class="icon">📊</span><span class="label">首页</span>
+      </div>
+
+      <div class="menu-group-title">采购管理</div>
+      <div class="menu-item" data-page="materials" onclick="App.openTab({id:'materials',title:'物资列表',url:'/page/materials',icon:'📋'})">
+        <span class="icon">📋</span><span class="label">物资列表</span>
+      </div>
+      <div class="menu-item" data-page="pricing" onclick="App.openTab({id:'pricing',title:'核价模型',url:'/page/pricing',icon:'💰'})">
+        <span class="icon">💰</span><span class="label">核价模型</span>
+      </div>
+      <div class="menu-item" data-page="match" onclick="App.openTab({id:'match',title:'智能匹配',url:'/page/match',icon:'🔗'})">
+        <span class="icon">🔗</span><span class="label">智能匹配</span>
+      </div>
+      <div class="menu-item" data-page="alerts" onclick="App.openTab({id:'alerts',title:'预警中心',url:'/page/alerts',icon:'🚨'})">
+        <span class="icon">🚨</span><span class="label">预警中心</span>
+      </div>
+      <div class="menu-item" data-page="import" onclick="App.openTab({id:'import',title:'数据导入',url:'/page/import',icon:'📥'})">
+        <span class="icon">📥</span><span class="label">数据导入</span>
+      </div>
+
+      <div class="menu-group-title">系统管理</div>
+      <div class="menu-item" data-page="raw-materials" onclick="App.openTab({id:'raw-materials',title:'原料指数',url:'/page/raw-materials',icon:'📈'})">
+        <span class="icon">📈</span><span class="label">原料指数</span>
+      </div>
+      <div class="menu-item" data-page="users" onclick="App.openTab({id:'users',title:'用户管理',url:'/page/users',icon:'👥'})">
+        <span class="icon">👥</span><span class="label">用户管理</span>
+      </div>
+      <div class="menu-item" data-page="system" onclick="App.openTab({id:'system',title:'系统配置',url:'/page/system',icon:'⚙'})">
+        <span class="icon">⚙</span><span class="label">系统配置</span>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- 右侧 -->
+  <div class="main-area">
+    <header class="topbar">
+      <span class="collapse-btn" title="折叠菜单">☰</span>
+      <div class="breadcrumb"><span>首页</span></div>
+      <div class="user-area">
+        <span id="userName"></span>
+        <span class="logout" onclick="localStorage.clear();location.href='/login'">退出登录</span>
+      </div>
+    </header>
+    <div class="tabs-bar"></div>
+    <main class="content" id="contentArea">
+      <div class="empty"><div class="icon">⏳</div><p>加载中...</p></div>
+    </main>
+  </div>
+</div>
+<script src="/static/js/admin.js"></script>
+<script>
+// 加载用户名
+fetch('/api/auth/me', {headers:{'Authorization':'Bearer '+localStorage.getItem('token')}})
+  .then(r => r.json()).then(d => { document.getElementById('userName').textContent = d.username || 'admin'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!-- 用户管理 -->
+<div class="card">
+  <div class="card-header"><h3>👥 用户管理</h3></div>
+  <table class="data-table">
+    <thead><tr><th>用户名</th><th>角色</th><th>创建时间</th><th>操作</th></tr></thead>
+    <tbody>
+      <tr><td>admin</td><td><span class="tag tag-danger">管理员</span></td><td>2026-05-28</td><td>-</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="card">
+  <div class="card-header"><h3>新增用户</h3></div>
+  <div class="search-form">
+    <div class="field"><label>用户名</label><input id="newUser"></div>
+    <div class="field"><label>密码</label><input id="newPass" type="password"></div>
+    <button class="btn btn-primary" onclick="addUser()">注册</button>
+  </div>
+</div>
+<script>
+async function addUser() {
+  const u = document.getElementById('newUser').value;
+  const p = document.getElementById('newPass').value;
+  if (!u || !p) return alert('请填写完整');
+  await App.api('/api/auth/register', {method:'POST', body:JSON.stringify({username:u, password:p})});
+  document.getElementById('newUser').value = '';
+  document.getElementById('newPass').value = '';
+  alert('注册成功');
+}
+</script>
